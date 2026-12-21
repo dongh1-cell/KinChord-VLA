@@ -1,0 +1,7 @@
+absl-py==2.5.1
+glfw==2.11.1
+mujoco==2.3.7
+numpy==1.26.4
+pillow==13.0.0
+pyopengl==4.0.0
+scipy==1.15.3

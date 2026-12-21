@@ -1,0 +1,4 @@
+# Additional packages for local download, conversion and audit with requirements.txt
+pyarrow==20.0.0
+av==15.1.0
+urllib3==2.6.3

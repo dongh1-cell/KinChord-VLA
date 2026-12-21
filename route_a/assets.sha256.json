@@ -1,0 +1,13 @@
+{
+  "mjcf/Alicia_M_v1_2/Alicia_M_v1_2_follower.xml": "fbba73005b5e1fb73160dfe96a3c772ce8d5343e4395daaf21e165bd1a5f8310",
+  "meshes/Alicia_M_v1_2/follower/base_link.STL": "1c25d7b78e752d8a3085eb7abc8c3c5b23fe9b4dd53d3f4d35895760441394e9",
+  "meshes/Alicia_M_v1_2/follower/grasp_base.STL": "8fc21844797185b0ce8a45083a0cee2bf33f4ba35071963e7ca0b9b511b8d55c",
+  "meshes/Alicia_M_v1_2/follower/Link1.STL": "7569ddfb40dc340496a631dd4a0ffbc997975ea890f4fd74d4bf5fd65577d8a7",
+  "meshes/Alicia_M_v1_2/follower/Link2.STL": "070ee248238862925791bfb4d773913924aa00c9ee2b3372f4c06bbea33d50d2",
+  "meshes/Alicia_M_v1_2/follower/Link3.STL": "10c8c9f6b890d705a242750b00cddeedf2d04f5495745c48de583e68c3a1ae28",
+  "meshes/Alicia_M_v1_2/follower/Link4.STL": "d4fc92dde7baac015aaea8eba5fd450011801e7badec09f9fb91a491377f20ef",
+  "meshes/Alicia_M_v1_2/follower/Link5.STL": "3a24467385a06496f444b146c096017de68d02b0056189d12a1daaf5e12d2431",
+  "meshes/Alicia_M_v1_2/follower/Link6.STL": "168652774f47f1c8e7eae9cf3d65877cb7ae6484879b42694c27176ea9b35e9c",
+  "meshes/Alicia_M_v1_2/follower/Link7.STL": "3779cd764b5e7e6156dd26ea473f125be63669d2c58177b466610d1d7805cd32",
+  "meshes/Alicia_M_v1_2/follower/Link8.STL": "626d20999dcfbd9b25db8a87f58a249970e5b9dc4b682817a94450537144bd8a"
+}

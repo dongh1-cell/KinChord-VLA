@@ -1,0 +1,6 @@
+# Phase 3 archive export on Linux, Python 3.11. Model audit uses the Phase 1/2 OpenPI environment.
+numpy==1.26.4
+mujoco==2.3.7
+tsfile==2.5.0
+pyarrow==20.0.0
+Pillow==11.2.1
