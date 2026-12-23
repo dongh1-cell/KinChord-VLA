@@ -1,5 +1,6 @@
 """Phase 5. Paired, simulator-only evaluation on novel scenes, with substep traces."""
 import argparse
+from collections import deque
 import json
 from pathlib import Path
 
@@ -40,7 +41,7 @@ def smoothness(states, sent, speed):
     return result
 
 
-def rollout(env, scene, adapter, policy, swapped=None):
+def rollout(env, scene, adapter, policy, swapped=None, *, motion=None):
     obs = env.reset(scene, history=10) if isinstance(env, MovingTrayEnv) else env.reset(scene)
     states, sent = [obs["state"]], []
     for _ in range(10):
@@ -52,7 +53,10 @@ def rollout(env, scene, adapter, policy, swapped=None):
     cubes = [obs["cube_xyz"]]
     key = jax.random.fold_in(jax.random.key(2026), scene)
     clipped = 0
+    frames = deque(maxlen=5)
     for step in range(LIMIT):
+        if motion is not None:
+            frames.append(obs["overview"].copy())
         if step % BLOCK == 0:
             history = feedback_history(env, states, sent)
             if swapped is not None:
@@ -61,7 +65,11 @@ def rollout(env, scene, adapter, policy, swapped=None):
             hist = tuple(jnp.asarray(x[None]) for x in history)
             inputs = adapter.observe(obs["state"], obs["overview"], obs["wrist_d405"])
             noise_key = jax.random.fold_in(key, step//BLOCK)
-            pred = policy(noise_key, inputs, hist)
+            if motion is None:
+                pred = policy(noise_key, inputs, hist)
+            else:
+                delta = motion(frames[0], frames[-1], len(frames)==frames.maxlen)
+                pred = policy(noise_key, inputs, hist, delta)
             chunk = adapter.decode(pred[0], obs["state"])
             if not np.isfinite(chunk).all():
                 raise FloatingPointError("Invalid sampled action")

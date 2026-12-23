@@ -211,7 +211,7 @@ class Pi0(_model.BaseModel):
     @override
     def compute_loss(
         self, rng: at.KeyArrayLike, observation: _model.Observation, actions: _model.Actions, *, train: bool = False,
-        condition=None, return_hidden=False, extra_prefix=None,
+        condition=None, return_hidden=False, extra_prefix=None, physical_dims=None,
     ):
         preprocess_rng, noise_rng, time_rng = jax.random.split(rng, 3)
         observation = _model.preprocess_observation(preprocess_rng, observation, train=train)
@@ -237,7 +237,7 @@ class Pi0(_model.BaseModel):
         )
         v_t = self.action_out_proj(suffix_out[:, -self.action_horizon :])
 
-        loss = jnp.mean(jnp.square(v_t - u_t), axis=-1)
+        loss = jnp.mean(jnp.square((v_t - u_t)[..., :physical_dims]), axis=-1)
         if return_hidden:
             return loss, suffix_out[:, -self.action_horizon :], time
         return loss
@@ -250,8 +250,8 @@ class Pi0(_model.BaseModel):
         *,
         num_steps: int | at.Int[at.Array, ""] = 10,
         noise: at.Float[at.Array, "b ah ad"] | None = None,
-        condition=None, extra_prefix=None,
-    ) -> _model.Actions:
+        condition=None, extra_prefix=None, return_hidden=False, physical_dims=None,
+    ):
         observation = _model.preprocess_observation(None, observation, train=False)
         # note that we use the convention more common in diffusion literature, where t=1 is noise and t=0 is the target
         # distribution. yes, this is the opposite of the pi0 paper, and I'm sorry.
@@ -266,8 +266,7 @@ class Pi0(_model.BaseModel):
         positions = jnp.cumsum(prefix_mask, axis=1) - 1
         _, kv_cache = self.PaliGemma.llm([prefix_tokens, None], mask=prefix_attn_mask, positions=positions)
 
-        def step(carry):
-            x_t, time = carry
+        def predict(x_t, time):
             suffix_tokens, suffix_mask, suffix_ar_mask, adarms_cond = self.embed_suffix(
                 observation, x_t, jnp.broadcast_to(time, batch_size)
             )
@@ -300,6 +299,14 @@ class Pi0(_model.BaseModel):
             assert prefix_out is None
             v_t = self.action_out_proj(suffix_out[:, -self.action_horizon :])
 
+            return v_t, suffix_out[:, -self.action_horizon :]
+
+        def step(carry):
+            x_t, time = carry
+            v_t, _ = predict(x_t, time)
+            if physical_dims is not None:
+                # Padded channels follow the known linear flow from noise to zero.
+                v_t = v_t.at[..., physical_dims:].set(noise[..., physical_dims:])
             return x_t + dt * v_t, time + dt
 
         def cond(carry):
@@ -308,4 +315,8 @@ class Pi0(_model.BaseModel):
             return time >= -dt / 2
 
         x_0, _ = jax.lax.while_loop(cond, step, (noise, 1.0))
+        if return_hidden:
+            # Read the final sampled trajectory, not a partially denoised Euler iterate.
+            _, hidden = predict(x_0, 0.0)
+            return x_0, hidden
         return x_0

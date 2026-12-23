@@ -54,6 +54,8 @@ id_ed25519*
 /docs/*
 !/docs/preview.png
 !/docs/architecture.md
+!/docs/design.md
+!/docs/progress.md
 !/docs/experiments.md
 /replay_metrics.json
 /tests/fixture_stats.json

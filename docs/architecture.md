@@ -1,4 +1,6 @@
-# KinChord-VLA 模型架构
+# KinChord-VLA 早期模型架构（8 帧）
+
+当前 32 帧联合模型见[设计与验证](design.md)，训练和评测记录见[实验进度](progress.md)。
 
 [返回首页](../README.md) · [训练与评估](experiments.md)
 
