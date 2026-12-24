@@ -58,7 +58,11 @@ def read_arrays(path, expected, fields):
 
 
 class Pilot9:
-    def __init__(self, partition="train", root=ROOT, norm=REFERENCE, *, side_push=False, tasks=TASKS, side_task=None):
+    visual_motion = True  # Default also applies to previously constructed snapshots.
+
+    def __init__(self, partition="train", root=ROOT, norm=REFERENCE, *, side_push=False, tasks=TASKS, side_task=None,
+                 visual_motion=True):
+        self.visual_motion = visual_motion
         if digest(norm) != NORM:
             raise ValueError("Wrong M1 bounds")
         self.root = root
@@ -98,7 +102,7 @@ class Pilot9:
             raise ValueError(key)
         path = self.root/(key+".npz")
         fields = ("frames","state","sent","qvel","edges","time","wrist_d405")
-        views = ("overview","previous")
+        views = ("overview","previous") if self.visual_motion else ("overview",)
         data = read_arrays(path,row["sha256"],fields if key in self.side else fields+views)
         if key in self.side:
             side = self.root/"side"/path.name
@@ -114,5 +118,7 @@ class Pilot9:
         batch = adapter.example(data, t+WARM, image_t=i)
         if np.asarray(batch[0].tokenized_prompt_mask)[0,-7:].any():
             raise ValueError("Prefix overlaps task text")
+        if not self.visual_motion:
+            return batch
         motion = visual_delta(data["previous"][i], data["overview"][i], t>=4, mode)
         return (*batch, motion[None])

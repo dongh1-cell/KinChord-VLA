@@ -5,10 +5,11 @@ from .eval9 import TASKS
 
 
 class Six:
-    def __init__(self,partition):
+    def __init__(self,partition,*,visual_motion=True):
         self.partition = partition
-        self.air = Pilot9(partition,side_push=True)
-        self.contact = Pilot9(partition,build9b.ROOT,tasks=build9b.TASKS,side_task="insert")
+        self.air = Pilot9(partition,side_push=True,visual_motion=visual_motion)
+        self.contact = Pilot9(partition,build9b.ROOT,tasks=build9b.TASKS,side_task="insert",
+                              visual_motion=visual_motion)
         self.rows = {**self.air.rows,**self.contact.rows}
         if len(self.rows)!=1200 or any(not r["accepted"] for r in self.rows.values()):
             raise ValueError("Expected 1200 accepted trajectories")

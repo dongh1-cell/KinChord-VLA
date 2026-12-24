@@ -92,7 +92,7 @@ class Episode:
                 e.step(initial)
         return initial
 
-    def run(self,g,branch,policy,*,physical=False):
+    def run(self,g,branch,policy,*,physical=False,visual_motion=True):
         """Callback sees only current observations, causal history, motion, text and decision time."""
         e = self.env
         m,d = e.model,e.data
@@ -126,14 +126,15 @@ class Episode:
             if t<0:
                 u = initial
             else:
-                if self.renderer is not None and t%BLOCK==BLOCK-4:
+                if visual_motion and self.renderer is not None and t%BLOCK==BLOCK-4:
                     past = self.frame("overview")
                 if t%BLOCK==0:
                     current = wrist = None
                     x = np.zeros(4,np.float32)
                     if self.renderer is not None:
                         current,wrist = self.frame("overview"),self.frame("wrist_d405")
-                        x = visual_delta(past,current,t>=4)
+                        if visual_motion:
+                            x = visual_delta(past,current,t>=4)
                     motion.append(x)
                     if physical:
                         _,edges = feedback_features(e,states)

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KinChord-VLA · 闭环示教验收</title>
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#172538,#edf2f8);--sub:light-dark(#526178,#a2b0c2);--rule:light-dark(#d7dfe6,#374658);--accent:light-dark(#006859,#52d7bc);--bg:light-dark(#fbfcfe,#101822);--a:light-dark(#65788a,#bdc7d2);--b:light-dark(#1266b4,#65b4ff);--c:light-dark(#b24a15,#ff9756)}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);margin:0;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1080px,93%);margin:30px auto 48px}
+header{border-bottom:2px solid var(--ink);padding-bottom:18px}
+small,.small{color:var(--sub);font-size:13px}
+h1{font-size:clamp(24px,4vw,35px);margin:4px 0;letter-spacing:-.025em}
+h2{margin:28px 0 6px;font-size:21px}
+h3{font-size:15px;margin:0}
+p{margin:4px 0 9px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:8px 6px;text-align:right;border-bottom:1px solid var(--rule)}
+th{font-size:13px;color:var(--sub);font-weight:500}
+td:first-child,th:first-child{text-align:left}
+tbody tr:first-child{color:var(--accent);font-weight:650}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px 30px}
+.heading,.legend{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.heading{justify-content:space-between;margin:30px 0 8px}
+.heading h2{margin:0}
+select{font:inherit;color:inherit;padding:7px 10px;border:1px solid var(--rule);background:var(--bg);border-radius:4px;max-width:100%}
+.photos{display:flex;align-items:center;gap:12px;margin:14px 0 18px}
+.photos p{max-width:410px;margin-left:14px}
+figure{margin:0}
+img{width:min(215px,100%);display:block;height:auto;border-radius:4px}
+figcaption{margin-top:4px;font-size:13px;color:var(--sub)}
+.legend{border-top:1px solid var(--rule);padding:15px 0;gap:24px;font-size:14px}
+.legend i{display:inline-block;width:22px;border-top:3px solid;margin:0 7px 4px 0}
+canvas{display:block;width:100%;height:174px}
+footer{margin-top:20px;border-top:1px solid var(--rule);padding-top:12px}
+@media(max-width:780px){.split{grid-template-columns:1fr;gap:12px} .photos{display:grid;grid-template-columns:1fr 1fr}.photos p{grid-column:1/-1;margin:0}.legend{gap:8px 14px}td,th{padding:7px 2px}body{font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<header><small>KinChord-VLA　/　Alicia-M · MuJoCo 2.3.7　/　2026-12-24</small>
+<h1>同一画面下，机械臂怎样适应不同阻力？</h1>
+<p>3,600 条闭环专家示教，25,200 个决策窗口。验收覆盖训练数据和专家回放。</p></header>
+<div class="split">
+<section><h2>工具恒载 · 六任务</h2><p class="small">240 场测试。轻重载共享路径和接触条件。</p>
+<table><thead><tr><th>控制方式</th><th>成功场次</th><th>末端 RMSE</th></tr></thead><tbody id="static"></tbody></table>
+<p class="small">起始保持指令已经包含重力补偿。固定补偿也能完成全部任务。</p></section>
+<section><h2>动态耦合 · 高阻尼子集</h2><p class="small">80 场测试。两种耦合的方向相反，强度相同。</p>
+<table><thead><tr><th>控制方式</th><th>成功场次</th><th>末端 RMSE</th></tr></thead><tbody id="dynamic"></tbody></table>
+<p class="small">各轴独立补偿保留估计的对角项。跨关节补偿进一步降低了轨迹误差。</p></section>
+</div>
+<div class="heading"><h2>同一组试探指令下的三种响应</h2><select aria-label="测试场景" id="scene"></select></div>
+<div class="photos">
+<figure><img id="overview" alt="起始全局视角"><figcaption>第 0 步 · 全局相机</figcaption></figure>
+<figure><img id="wrist" alt="起始腕部视角"><figcaption>第 0 步 · 腕部相机</figcaption></figure>
+<p>第 1 轴收到 0.028 rad 的试探指令后返回起点，三组共用全部 33 步试探指令。第 0 步两路相机画面和关节读数相同。<br><strong id="gap" aria-live="polite"></strong></p>
+</div>
+<div class="legend"><span><i style="color:var(--a);border-top-style:dashed"></i>低阻尼</span><span><i style="color:var(--b)"></i>高阻尼 · 反向耦合</span><span><i style="color:var(--c);border-top-style:dotted"></i>高阻尼 · 同向耦合</span></div>
+<div class="split">
+<section><h3>试探期 · 第 3 轴速度 (rad/s)</h3><canvas role="img" aria-label="试探中第三轴角速度随时间的变化"></canvas></section>
+<section><h3>试探期 · 第 3 轴执行器力矩 (N·m)</h3><canvas role="img" aria-label="试探中第三轴关节力矩随时间的变化"></canvas></section>
+<section><h3>执行期 · 第 1 轴目标相对起点 (mrad)</h3><canvas role="img" aria-label="执行期第一轴指令曲线"></canvas></section>
+<section><h3>执行期 · 第 3 轴目标相对起点 (mrad)</h3><canvas role="img" aria-label="执行期第三轴指令曲线"></canvas></section>
+</div>
+<footer class="small">试探期展示动作开始前 32 个区间的反馈，横轴为区间起点。执行期展示首个 12 步控制段。RMSE 先按每条轨迹计算，再对场景取平均。<br>模型接口另用小模型在本地 CPU 上检查数据读取、梯度、存档和重载。上方表格只统计仿真专家与指令回放。</footer>
+</main>
+<script>
+const data=/*DATA*/null;
+const select=document.getElementById("scene");
+const addRows=(id,metrics,labels)=>{
+ const table=document.getElementById(id);
+ for (const [key,label] of labels) {
+  const x=metrics[key],tr=table.insertRow();
+  for (const value of [label,x.success+" / "+x.n,(x.tracking_mm??x.mean_rmse_mm).toFixed(2)+" mm"]) tr.insertCell().textContent=value;
+ }
+};
+addRows("static",data.feedback92.test,[["matched","闭环专家"],["hold","固定起始补偿"],["nominal","原始 IK 轨迹"],["swapped","互换轻重载指令"]]);
+addRows("dynamic",data.drag92.high,[["matched","闭环专家"],["diagonal","各轴独立补偿"],["nominal","原始 IK 轨迹"],["swap","互换耦合方向指令"]]);
+data.scenes.forEach((s,i)=>select.add(new Option(s.label,i)));
+function redraw(){
+ const s=data.scenes[+select.value];
+ document.getElementById("overview").src=s.images[0];
+ document.getElementById("wrist").src=s.images[1];
+ const diff=s.series[1][2][0]-s.series[2][2][0];
+ document.getElementById("gap").textContent="首步第 1 轴指令相差 "+Math.abs(diff).toFixed(2)+" mrad";
+ document.querySelectorAll("canvas").forEach((el,k)=>{
+  const w=el.clientWidth,h=el.clientHeight,r=window.devicePixelRatio||1;
+  el.width=w*r;el.height=h*r;
+  const ctx=el.getContext("2d");ctx.scale(r,r);
+  const values=s.series.map(a=>a[k]),n=values[0].length;
+  const bound=Math.max(0.001,...values.flat().map(Math.abs))*1.04;
+  const X=i=>50+(w-72)*i/(n-1),Y=v=>12+(h-45)*(.5-.5*v/bound);
+  function ink(key){const target=document.getElementById("gap");target.style.color="var("+key+")";const color=getComputedStyle(target).color;target.style.color="";return color}
+  ctx.font="12px system-ui";ctx.textBaseline="middle";
+  for (const v of [-bound,0,bound]){
+   ctx.fillStyle=ink("--sub");ctx.textAlign="right";ctx.fillText(v===0?"0":v.toFixed(k<2?2:0),44,Y(v));
+   ctx.strokeStyle=ink("--rule");ctx.lineWidth=v===0?1.4:0.8;ctx.beginPath();ctx.moveTo(50,Y(v));ctx.lineTo(w-22,Y(v));ctx.stroke();
+  }
+  ctx.textAlign="center";
+  for(const j of (k<2?[0,8,16,24,31]:[0,3,6,9,11]))ctx.fillText((.05*(k<2?j-32:j)).toFixed(2)+(j===n-1?" s":""),X(j),h-15);
+  values.forEach((a,i)=>{
+   ctx.strokeStyle=ink(["--a","--b","--c"][i]);ctx.lineWidth=2.3;ctx.setLineDash([[5,4],[],[2.5,2.5]][i]);
+   ctx.beginPath();a.forEach((v,j)=>{if(j===0)ctx.moveTo(X(j),Y(v));else ctx.lineTo(X(j),Y(v))});ctx.stroke();
+  });
+ });
+}
+select.onchange=redraw;window.addEventListener("resize",redraw);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",redraw);
+redraw();
+</script>
+</body>
+</html>

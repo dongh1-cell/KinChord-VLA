@@ -17,13 +17,41 @@ from .six9 import Six, inputs
 from .train88 import load
 
 
-def evaluate(root,output,partition,limit):
+def evaluate(root,output,partition,limit,mode="intact",rollout_seed=None):
     cfg = json.loads((root/"config.json").read_bytes())
     physics = cfg.get("physics")
-    if cfg.get("dataset","six")!="six" or (cfg.get("loads") and not physics):
+    fair = cfg.get("fair_joint32",False)
+    if fair and (mode!="intact" or not physics or cfg.get("pi05_base") or cfg.get("control_seven")
+                 or cfg["scope"]!="full" or cfg["direct_only"]):
+        raise ValueError("Fair joint32 requires native 32-channel sampling without legacy interventions")
+    if mode!="intact" and (not physics or cfg["direct_only"] or partition!="val"):
+        raise ValueError("Interventions require an intact joint policy on validation scenes")
+    drag = cfg.get("dataset")=="drag92"
+    paired = cfg.get("dataset")=="feedback92" or drag
+    if cfg.get("dataset","six") not in ("six","feedback92","drag92") or (cfg.get("loads") and not physics):
         raise ValueError("Expected six-task velocity or KinChord Base run")
+    if paired:
+        import mujoco
+        from functools import partial
+        from .dataset92 import Deployment92, Feedback92, ROOT, DRAG_ROOT, inputs92, scenes92
+        folder = Path(cfg.get("feedback_root",DRAG_ROOT if drag else ROOT))
+        if mode!="intact" or not (fair or cfg.get("pi05_base")) or cfg.get("control_seven"):
+            raise ValueError("Expected a native feedback92 run")
+        if mujoco.__version__!="2.3.7" and not cfg["tiny"]:
+            raise ValueError("Use MuJoCo 2.3.7 to reproduce feedback92")
+        scene_list, engine_cls = scenes92(partition,drag), partial(Deployment92,drag=drag)
+    else:
+        scene_list, engine_cls = scenes(partition), Episode
+    if limit is None:
+        limit = 60 if drag else 40 if paired else 20
     files = {k.replace(chr(92),"/"):v for k,v in cfg["inputs"].items()}
-    if any(files[p.as_posix()]!=digest(p) for p in inputs()):
+    if fair:
+        from .fair91 import FairJoint, SOURCES
+        for name in SOURCES:
+            path = Path("route_a")/(name+".py")
+            if digest(path)!=files[path.as_posix()]:
+                raise ValueError(f"Fair joint32 contract changed: {name}")
+    if any(files[p.as_posix()]!=digest(p) for p in (inputs92(folder,drag) if paired else inputs())):
         raise ValueError("Dataset differs from training")
     if digest(Path("route_a/kinchord.py"))!=cfg["source"]["kinchord.py"] or digest(
             Path("vendor/openpi/src/openpi/models/pi0.py"))!=cfg["source"]["pi0.py"]:
@@ -37,10 +65,18 @@ def evaluate(root,output,partition,limit):
         if not cfg["tiny"] and digest(Path(physics))!=files[Path(physics).as_posix()]:
             raise ValueError("Wrong pretrained physics weights")
     def build(k,params):
+        if fair:
+            return FairJoint(k,params,cfg["tiny"],physics)
         if cfg.get("pi05_base"):
             from .pi05_baseline import Pi05Baseline
             if digest(Path("route_a/pi05_baseline.py"))!=files["route_a/pi05_baseline.py"]:
                 raise ValueError("Baseline code differs from training")
+            if cfg.get("control_seven"):
+                from .control90 import SevenControl
+                src = Path("route_a/control90.py")
+                if digest(src)!=files[src.as_posix()]:
+                    raise ValueError("Seven-channel control changed")
+                return SevenControl(k,params,cfg["tiny"])
             return Pi05Baseline(k,params,cfg["tiny"])
         if physics:
             return create_joint(k,cfg["scope"],params,cfg["tiny"],physics)
@@ -70,17 +106,40 @@ def evaluate(root,output,partition,limit):
     del shapes
     if step!=json.loads((root/"best.json").read_bytes())["step"] or sha!=digest(path):
         raise ValueError("Checkpoint changed")
-    ds = Six("val")
+    ds = Feedback92("val",folder,drag) if paired else Six("val",visual_motion=not fair)
+    warmup = getattr(ds,"warmup",W)
     sensor = batch(ds.example(*ds.epoch(1)[0])).sensors
+    rollout_seed = cfg["seed"] if rollout_seed is None else rollout_seed
+    sample_key = jax.random.key(rollout_seed)
+    if mode!="intact":
+        from .intervene90 import donor, intervene
     @jax.jit
     def infer(p,fixed,k,o,h,x):
-        return nnx.merge(graph,p,fixed).predict(k,o,h,x,sensor,
+        model = nnx.merge(graph,p,fixed)
+        if mode!="intact":
+            return intervene(model,mode,k,o,h,x,2 if cfg["tiny"] else 10)
+        return model.predict(k,o,h,x,sensor,
             use_joint=not cfg["direct_only"],steps=2 if cfg["tiny"] else 10)
     output.mkdir(parents=True,exist_ok=True)
+    identity = dict(mode=mode,rollout_seed=rollout_seed,partition=partition,weights=sha,
+                    config=digest(root/"config.json"), evaluator=digest(Path(__file__)))
+    if mode!="intact":
+        identity["interventions"]=digest(Path("route_a/intervene90.py"))
+    if paired:
+        identity.update(dataset=cfg["dataset"],mujoco=mujoco.__version__,paired_noise=True)
+    receipt = output/"protocol.json"
+    if receipt.exists():
+        if json.loads(receipt.read_bytes())!=identity:
+            raise ValueError("Use a different directory for each evaluation protocol")
+    elif any(output.glob("*.json")):
+        raise ValueError("Previous results lack a protocol, use an empty directory")
+    else:
+        write(receipt,identity)
     rows = []
-    for task in TASKS:
-        selected = [(i,g,b) for i,(name,g,b) in enumerate(scenes(partition)) if name==task]
-        engine = Episode(task)
+    factor = 3 if drag else 2 if paired else 1
+    for task in getattr(ds,"tasks",TASKS):
+        selected = [(i//factor,g,b) for i,(name,g,b) in enumerate(scene_list) if name==task]
+        engine = engine_cls(task)
         try:
             for i,g,b in selected[:limit]:
                 name = trajectory_id(task,g,b)
@@ -94,23 +153,25 @@ def evaluate(root,output,partition,limit):
                     def act(t,state,image,wrist,h,x,prompt):
                         adapter = ds.air.adapter(prompt)
                         obs = adapter.observe(state,image,wrist)
-                        if np.asarray(obs.tokenized_prompt_mask)[:,(-8 if physics else -7):].any():
+                        if np.asarray(obs.tokenized_prompt_mask)[:,(-8 if physics and not fair else -7):].any():
                             raise ValueError("Prompt collision")
                         history = jnp.asarray(h) if physics else tuple(jnp.asarray(z[None]) for z in h)
-                        y = infer(p,fixed,jax.random.fold_in(key,i*100+t),obs,history,x[None])
+                        if mode=="swap_history":
+                            history = jnp.asarray(donor(ds,cfg,task,g,b,t+W))
+                        y = infer(p,fixed,jax.random.fold_in(sample_key,i*100+t),obs,history,x[None])
                         if "velocity" in y:
                             velocities.append(np.asarray(y["velocity"][0,:BLOCK]))
-                        if physics:
+                        if "torque" in y:
                             torques.append(np.asarray(y["torque"][0,:BLOCK]))
                         return adapter.decode(y["actions"][0],state)
-                    row,data = engine.run(g,b,act,physical=bool(physics))
-                    if physics:
-                        tau = data["actuator_nm"][W:]
+                    row,data = engine.run(g,b,act,physical=bool(physics),visual_motion=not (fair or paired))
+                    if torques:
+                        tau = data["actuator_nm"][warmup:]
                         data["predicted_torque"] = np.concatenate(torques)[:len(tau)]
                         row["actual_torque_mae_nm"] = float(np.abs(data["predicted_torque"]-tau).mean())
-                    row.update(weights=sha,step=step)
+                    row.update(weights=sha,step=step,mode=mode,rollout_seed=rollout_seed)
                     if velocities:
-                        actual = np.diff(data["state"][W:,:6],axis=0)/.05
+                        actual = np.diff(data["state"][warmup:,:6],axis=0)/.05
                         pred = np.concatenate(velocities)[:len(actual)]
                         row.update(actual_velocity_mae=float(np.abs(pred-actual).mean()))
                         data["predicted_velocity"] = pred
@@ -124,9 +185,12 @@ def evaluate(root,output,partition,limit):
 
 
 if __name__=="__main__":
+    from .intervene90 import MODES
     p=argparse.ArgumentParser()
     p.add_argument("root",type=Path)
     p.add_argument("output",type=Path)
     p.add_argument("--partition",choices=["val","test"],default="val")
-    p.add_argument("--limit",type=int,default=20)
+    p.add_argument("--limit",type=int)
+    p.add_argument("--mode",choices=MODES,default="intact")
+    p.add_argument("--rollout-seed",type=int)
     evaluate(**vars(p.parse_args()))

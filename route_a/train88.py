@@ -69,7 +69,7 @@ def schedule(ds,seed,overfit):
     order = ds.epoch(seed)
     if overfit:
         order = [(name,t) for name,t in order if name.endswith("_00_0")]
-        assert len(order)==42
+        assert len(order)==7*len(getattr(ds,"tasks",range(6)))
     return order
 
 
@@ -84,10 +84,11 @@ def collate(ds,keys,layout,loads=None,physics=None):
             path = root/(name+".npz")
             if digest(path)!=files[path.name]:
                 raise ValueError(path)
-            b = attach(b,path,W+t,ds.rows[name]["sha256"])
+            at = getattr(ds,"warmup",W)+t
+            b = attach(b,path,at,ds.rows[name]["sha256"])
             if physics:
                 from .joint89 import attach_history
-                b = attach_history(b,ds,name,W+t,path)
+                b = attach_history(b,ds,name,at,path)
         examples.append(b)
     return jax.tree.map(lambda *a:jax.device_put(np.concatenate(a,axis=0),layout),*examples)
 
@@ -102,24 +103,56 @@ def run(args):
     root.mkdir(parents=True,exist_ok=True)
     mesh = sharding.make_mesh(devices)
     data_layout = jax.sharding.NamedSharding(mesh,jax.sharding.PartitionSpec(sharding.DATA_AXIS))
-    ds_cls = Six if args.dataset=="six" else Public
+    drag = args.dataset=="drag92"
+    paired = args.dataset=="feedback92" or drag
+    ds_cls = Six if args.dataset=="six" or paired else Public
     if ds_cls is Public and (args.loads or args.overfit):
         raise ValueError("Simulated load files and layout probes require the six-task set")
     if args.torque_weight<0 or (args.torque_weight and not args.loads):
         raise ValueError("Torque supervision needs aligned measured or replayed intervals")
-    train,valid = ds_cls("train"),ds_cls("val")
-    sources = inputs() if ds_cls is Six else [train.data.root/"manifest.json"]
+    fair = getattr(args,"fair_joint32",False)
+    if fair and (not args.physics or not args.loads or args.scope!="full" or args.direct_only or
+                 ds_cls is not Six or getattr(args,"pi05_base",False) or getattr(args,"control_seven",False)):
+        raise ValueError("Fair joint32 requires a full six-task joint run with aligned loads")
+    if fair and not args.tiny and devices!=4:
+        raise ValueError("Fair joint32 requires four visible GPUs")
+    if paired:
+        from .dataset92 import Feedback92, ROOT, DRAG_ROOT, inputs92
+        folder = Path(getattr(args,"feedback_root",DRAG_ROOT if drag else ROOT))
+        if not (fair or getattr(args,"pi05_base",False)) or getattr(args,"control_seven",False):
+            raise ValueError("Use --pi05-base or --fair-joint32 for feedback92")
+        if fair and Path(args.loads).resolve()!=(folder/"loads").resolve():
+            raise ValueError("Expected matching feedback92 load directory")
+        train,valid = Feedback92("train",folder,drag),Feedback92("val",folder,drag)
+        sources = inputs92(folder,drag)
+    else:
+        if hasattr(args,"feedback_root"):
+            raise ValueError("--feedback-root requires --dataset feedback92")
+        options = {"visual_motion":False} if fair else {}
+        train,valid = ds_cls("train",**options),ds_cls("val",**options)
+        sources = inputs() if ds_cls is Six else [train.data.root/"manifest.json"]
+    if fair:
+        from .fair91 import FairJoint, SOURCES
+        sources.extend(Path("route_a")/(n+".py") for n in SOURCES)
     loads = None
     if args.loads:
         root_load = Path(args.loads)
         index = root_load/"index.json"
         meta = json.loads(index.read_bytes())
-        if meta["version"]!="actuator_mean_500hz_v1" or len(meta["files"])!=1200:
+        if meta["version"]!="actuator_mean_500hz_v1" or len(meta["files"])!=len(train.rows):
             raise ValueError("Incomplete simulator load data")
         loads = root_load,meta["files"]
         sources = [*sources,index,Path("route_a/loads88.py")]
     physics = getattr(args,"physics",None)
     baseline = getattr(args,"pi05_base",False)
+    seven = getattr(args,"control_seven",False)
+    resume_every = getattr(args,"resume_every",args.every)
+    if resume_every < args.every or resume_every % args.every:
+        raise ValueError("Resume cadence must be a multiple of the validation interval")
+    if seven:
+        if not baseline:
+            raise ValueError("The matched control requires --pi05-base")
+        sources.append(Path("route_a/control90.py"))
     if baseline:
         if physics or loads or args.direct_only or args.scope!="full" or ds_cls is not Six:
             raise ValueError("Use --scope full with six tasks and no additions for the pi05 baseline")
@@ -147,7 +180,10 @@ def run(args):
     weights = None if args.tiny else restore_params(BASE.resolve(),restore_type=np.ndarray)
     if baseline:
         from .pi05_baseline import Pi05Baseline
-        net = Pi05Baseline(key,weights,args.tiny)
+        from .control90 import SevenControl
+        net = (SevenControl if seven else Pi05Baseline)(key,weights,args.tiny)
+    elif fair:
+        net = FairJoint(key,weights,args.tiny,physics)
     elif physics:
         from .joint89 import create_joint
         net = create_joint(key,args.scope,weights,args.tiny,physics)
@@ -161,6 +197,8 @@ def run(args):
     count = sum(x.size for x in jax.tree.leaves(p))
     if baseline and not args.tiny and count!=3353433872:
         raise ValueError(f"Unexpected baseline size: {count}")
+    if fair and not args.tiny and count!=3398690516:
+        raise ValueError(f"Unexpected joint32 size: {count}")
     def scale(path,_):
         keys = [getattr(k,"key",None) for k in path]
         if physics and keys[:1]==["physics"]:
@@ -230,10 +268,16 @@ def run(args):
             if args.overfit:
                 check(train,probe,0)
         order,epoch = probe,0
+        pause_at = int(os.environ.get("KINCHORD_PAUSE_AT", "0"))
         t = time.monotonic()
         for i in range(start,args.steps):
             if (root/"STOP").exists():
                 log("stopped",i)
+                return
+            if pause_at and time.time() >= pause_at:
+                if i > start:
+                    save(ck,i,state)
+                log("PAUSED",i,checkpoint=str(ck) if ck.exists() else None)
                 return
             keys = []
             for n in range(i*args.batch,(i+1)*args.batch):
@@ -257,7 +301,7 @@ def run(args):
                 if not best.exists() or score<json.loads(best.read_bytes())["normalized_joint_mae"]:
                     save(root/"best.zip",step,state[0])
                     write(best,dict(step=step,normalized_joint_mae=score))
-                if step%args.every==0 or step==args.steps:
+                if step%resume_every==0 or step==args.steps:
                     save(ck,step,state)
     log("DONE",args.steps,checkpoint=str(ck))
 
@@ -275,9 +319,13 @@ if __name__=="__main__":
     parser.add_argument("--tiny",action="store_true")
     parser.add_argument("--overfit",action="store_true")
     parser.add_argument("--direct-only",action="store_true")
-    parser.add_argument("--dataset",choices=["six","alicia-d"],default="six")
+    parser.add_argument("--dataset",choices=["six","alicia-d","feedback92","drag92"],default="six")
+    parser.add_argument("--feedback-root",default=argparse.SUPPRESS)
     parser.add_argument("--loads",help="Directory created by route_a.loads88")
     parser.add_argument("--torque-weight",type=float,default=0.)
     parser.add_argument("--physics",help="KinChord Base best.msgpack for multimodal training")
     parser.add_argument("--pi05-base",action="store_true",default=argparse.SUPPRESS)
+    parser.add_argument("--control-seven",action="store_true",default=argparse.SUPPRESS)
+    parser.add_argument("--fair-joint32",action="store_true",default=argparse.SUPPRESS)
+    parser.add_argument("--resume-every",type=int,default=argparse.SUPPRESS)
     run(parser.parse_args())
