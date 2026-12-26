@@ -1,5 +1,6 @@
 """Check that the control uses the joint policy's *same* flow when additions are off."""
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 
 import jax
@@ -13,7 +14,8 @@ from route_a.model import config
 from route_a.pi05_baseline import Pi05Baseline
 
 
-def test_common_flow_without_extra_information():
+def test_common_flow_without_extra_information(monkeypatch):
+    monkeypatch.setattr("route_a.joint89.REFERENCE", Path(__file__).with_name("synthetic_stats.json"))
     key = jax.random.key(8801)
     cfg = replace(config(True), max_token_len=200)
     obs = cfg.fake_obs()

@@ -1,4 +1,5 @@
 from dataclasses import replace
+from pathlib import Path
 from unittest.mock import patch
 
 import flax.nnx as nnx
@@ -11,7 +12,8 @@ from route_a.model import config
 from route_a.pi05_baseline import Pi05Baseline
 
 
-def test_joint32_flow_and_no_motion():
+def test_joint32_flow_and_no_motion(monkeypatch):
+    monkeypatch.setattr("route_a.joint89.REFERENCE", Path(__file__).with_name("synthetic_stats.json"))
     key = jax.random.key(8801)
     cfg = replace(config(True), max_token_len=200)
     obs = cfg.fake_obs()
@@ -57,7 +59,6 @@ def test_joint32_flow_and_no_motion():
 def test_current_frame_only():
     from route_a.six9 import Six
     from route_a.inputs import TOKEN_FILE
-    from pathlib import Path
     import pytest
     if not TOKEN_FILE.is_file() or not Path("datasets/alicia_m_9b/manifest.json").exists():
         pytest.skip("Local pilot data unavailable")

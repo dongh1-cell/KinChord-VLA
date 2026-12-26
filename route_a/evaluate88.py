@@ -27,24 +27,31 @@ def evaluate(root,output,partition,limit,mode="intact",rollout_seed=None):
     if mode!="intact" and (not physics or cfg["direct_only"] or partition!="val"):
         raise ValueError("Interventions require an intact joint policy on validation scenes")
     drag = cfg.get("dataset")=="drag92"
-    paired = cfg.get("dataset")=="feedback92" or drag
-    if cfg.get("dataset","six") not in ("six","feedback92","drag92") or (cfg.get("loads") and not physics):
+    study = cfg.get("dataset")=="smooth93" or cfg.get("windows93",False)
+    paired = cfg.get("dataset")=="feedback92" or drag or study
+    if cfg.get("dataset","six") not in ("six","feedback92","drag92","smooth93") or (cfg.get("loads") and not physics):
         raise ValueError("Expected six-task velocity or KinChord Base run")
     if paired:
         import mujoco
         from functools import partial
         from .dataset92 import Deployment92, Feedback92, ROOT, DRAG_ROOT, inputs92, scenes92
-        folder = Path(cfg.get("feedback_root",DRAG_ROOT if drag else ROOT))
+        if study:
+            from .dataset93 import Windows93,Deployment93,directory,sources as inputs92
+        folder = Path(cfg.get("feedback_root",directory(cfg["dataset"]) if study else DRAG_ROOT if drag else ROOT))
         if mode!="intact" or not (fair or cfg.get("pi05_base")) or cfg.get("control_seven"):
             raise ValueError("Expected a native feedback92 run")
         if mujoco.__version__!="2.3.7" and not cfg["tiny"]:
             raise ValueError("Use MuJoCo 2.3.7 to reproduce feedback92")
-        scene_list, engine_cls = scenes92(partition,drag), partial(Deployment92,drag=drag)
+        scene_list, engine_cls = scenes92(partition,drag), partial(Deployment93 if study else Deployment92,drag=drag)
     else:
         scene_list, engine_cls = scenes(partition), Episode
     if limit is None:
         limit = 60 if drag else 40 if paired else 20
     files = {k.replace(chr(92),"/"):v for k,v in cfg["inputs"].items()}
+    if cfg.get("physics93"):
+        extra = Path(cfg["physics93"])
+        if digest(extra)!=files[extra.as_posix()]:
+            raise ValueError("Different physical adapter")
     if fair:
         from .fair91 import FairJoint, SOURCES
         for name in SOURCES:
@@ -65,6 +72,9 @@ def evaluate(root,output,partition,limit,mode="intact",rollout_seed=None):
         if not cfg["tiny"] and digest(Path(physics))!=files[Path(physics).as_posix()]:
             raise ValueError("Wrong pretrained physics weights")
     def build(k,params):
+        if cfg.get("shape93") or cfg.get("physics93"):
+            from .learn93 import SmoothJoint
+            return SmoothJoint(k,params,cfg["tiny"],physics,cfg.get("physics93"),shape=cfg.get("shape93",False))
         if fair:
             return FairJoint(k,params,cfg["tiny"],physics)
         if cfg.get("pi05_base"):
@@ -106,7 +116,8 @@ def evaluate(root,output,partition,limit,mode="intact",rollout_seed=None):
     del shapes
     if step!=json.loads((root/"best.json").read_bytes())["step"] or sha!=digest(path):
         raise ValueError("Checkpoint changed")
-    ds = Feedback92("val",folder,drag) if paired else Six("val",visual_motion=not fair)
+    ds = (Windows93("val",folder,cfg["dataset"]) if study else
+          Feedback92("val",folder,drag) if paired else Six("val",visual_motion=not fair))
     warmup = getattr(ds,"warmup",W)
     sensor = batch(ds.example(*ds.epoch(1)[0])).sensors
     rollout_seed = cfg["seed"] if rollout_seed is None else rollout_seed
@@ -149,7 +160,7 @@ def evaluate(root,output,partition,limit,mode="intact",rollout_seed=None):
                     if row["weights"]!=sha or row["id"]!=name:
                         raise ValueError("Mixed results")
                 else:
-                    velocities,torques = [],[]
+                    velocities,torques,accel,contact = [],[],[],[]
                     def act(t,state,image,wrist,h,x,prompt):
                         adapter = ds.air.adapter(prompt)
                         obs = adapter.observe(state,image,wrist)
@@ -163,6 +174,10 @@ def evaluate(root,output,partition,limit,mode="intact",rollout_seed=None):
                             velocities.append(np.asarray(y["velocity"][0,:BLOCK]))
                         if "torque" in y:
                             torques.append(np.asarray(y["torque"][0,:BLOCK]))
+                        if "acceleration" in y:
+                            accel.append(np.asarray(y["acceleration"][0,:BLOCK]))
+                        if "contact" in y:
+                            contact.append(np.asarray(y["contact"][0,:BLOCK]))
                         return adapter.decode(y["actions"][0],state)
                     row,data = engine.run(g,b,act,physical=bool(physics),visual_motion=not (fair or paired))
                     if torques:
@@ -172,6 +187,15 @@ def evaluate(root,output,partition,limit,mode="intact",rollout_seed=None):
                     row.update(weights=sha,step=step,mode=mode,rollout_seed=rollout_seed)
                     if velocities:
                         actual = np.diff(data["state"][warmup:,:6],axis=0)/.05
+                        if accel:
+                            av = np.diff(data["state"][warmup-1:,:6],n=2,axis=0)/.05**2
+                            data["predicted_acceleration"] = np.concatenate(accel)[:len(actual)]
+                            row["acceleration_mae"] = float(abs(data["predicted_acceleration"]-av).mean())
+                        if contact and task in ("drawer","wipe","insert"):
+                            label=data["force500"][warmup*25:,0].reshape(-1,25).mean(1)>.01
+                            prob=np.concatenate(contact)[:len(label)]
+                            data["predicted_contact"]=prob
+                            row["contact_brier"]=float(np.mean((prob-label)**2))
                         pred = np.concatenate(velocities)[:len(actual)]
                         row.update(actual_velocity_mae=float(np.abs(pred-actual).mean()))
                         data["predicted_velocity"] = pred

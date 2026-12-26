@@ -1,0 +1,63 @@
+{
+  "weights": {
+    "base": "250d0ad0f6540a5e4bdd70442d6864cef729724f2d23e2dd2cc669563a668d70",
+    "bytes": 12441721931,
+    "files": 20,
+    "physics": "a9e4f13d3d1ee7b4be8089254d55c4085829a90d45abc290aa7e11e234683883",
+    "extra": "b9a9bd8f75f576899342c729331928fa817f32bb8be20d6ab9cef1a37109cecc",
+    "tokenizer": "8986bb4f423f07f8c7f70d0dbe3526fb2316056c17bae71b1ea975e77a168fc6"
+  },
+  "data": {
+    "smooth93": {
+      "manifest": "d17c27fbbee078e58b9ccff16e3dd822e1c0b57443ab702a26166ba5b83ccef7",
+      "orders": [
+        "7a5247e68eafe139579dd160e3281940568f7b7c98762188753f02246fccb890",
+        "9dc6960b7f5af8a5c7ab8a9ce60924758856fc6dad101e448324e5651eedcbd7",
+        "3e699e77d249fbc263cbdce834d4d164748d1abf6f10d0988183d99bfd401ac4",
+        "6a7aa6c49ce823641434d97ae2149da60e7ae4469da5cbc4ffed74b7ba02e52e",
+        "045b705f433f6f0d9bd1112a1eab5998a9ec8ae46caee513a0367951415900ca",
+        "8f28fbb8755cb5fabec44803b32ef25a630ed3ab89eabb1dbaa1cacf165b8e3e"
+      ],
+      "windows": 23040,
+      "validation": "d589575e7879205798b0b45af68b82d8c4b3861cd96fdfac11ecca9b8179289a"
+    },
+    "recovery93": {
+      "manifest": "d17c27fbbee078e58b9ccff16e3dd822e1c0b57443ab702a26166ba5b83ccef7",
+      "orders": [
+        "a1d87f792e289be900184c3c1fc28845ca713af5a1bd7006bb576dbf0a0d9676",
+        "ff20b4a5bcabc5cfb83fdcb9080b449f0091b9c24f2ad947c3b470d70e7ce9aa",
+        "90def39b08ee25d1e1a318550378a91811b354ebc4ee9e75ed9a6ca391a4e6cb",
+        "02679417cad03726bef96239518e412ba172ceb2d4cb0f833dd76818e4ee4313",
+        "e17aa4614945338eb5ad56f92352a0117cfc025406793a3d9ea8f96763aa7553",
+        "7bebffeb098b1fe3d75e57f1518f501c324aad780627fa287f7d9956d6b6318b"
+      ],
+      "windows": 23040,
+      "validation": "d589575e7879205798b0b45af68b82d8c4b3861cd96fdfac11ecca9b8179289a"
+    }
+  },
+  "plans": {
+    "4": {
+      "F": {
+        "scope": "full",
+        "seed": 8801,
+        "steps": 34560,
+        "batch": 4,
+        "lr": 1e-05,
+        "every": 5760,
+        "eval_batches": 60,
+        "resume_every": 17280,
+        "dataset": "smooth93",
+        "windows93": true,
+        "fixed_final94": true,
+        "cards94": 4,
+        "fair_joint32": true,
+        "loads": "datasets/alicia_m_smooth93/loads",
+        "physics": "pretrained/physics01/best.msgpack",
+        "torque_weight": 0.03,
+        "shape93": true,
+        "physics93": "outputs/study93/augmented/best.msgpack",
+        "recovery93": "datasets/alicia_m_recovery93"
+      }
+    }
+  }
+}

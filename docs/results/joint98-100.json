@@ -1,0 +1,47 @@
+{
+  "time": "2026-12-26T19:29:01+08:00",
+  "shared_config_match": true,
+  "logged_batches_matched": 12,
+  "old": {
+    "init": "a9e4f13d3d1ee7b4be8089254d55c4085829a90d45abc290aa7e11e234683883",
+    "params": "full",
+    "checkpoint": 100,
+    "validation": [
+      {
+        "step": 0,
+        "windows": 240,
+        "normalized_joint_mae": 0.3542967438697815,
+        "velocity_mae_rad_s": 0.2869562804698944,
+        "actuator_mae_nm": 1.159558653831482
+      },
+      {
+        "step": 100,
+        "windows": 240,
+        "normalized_joint_mae": 0.16761642694473267,
+        "velocity_mae_rad_s": 0.13485918939113617,
+        "actuator_mae_nm": 0.5863445997238159
+      }
+    ]
+  },
+  "new": {
+    "init": "08fc03e08132e9a9ffacc37d9003d45425dabec8c1f3cab89a1bd07687477f1b",
+    "params": "full",
+    "checkpoint": 100,
+    "validation": [
+      {
+        "step": 0,
+        "windows": 240,
+        "normalized_joint_mae": 0.33581092953681946,
+        "velocity_mae_rad_s": 0.23586790263652802,
+        "actuator_mae_nm": 0.8645687699317932
+      },
+      {
+        "step": 100,
+        "windows": 240,
+        "normalized_joint_mae": 0.16219207644462585,
+        "velocity_mae_rad_s": 0.13238288462162018,
+        "actuator_mae_nm": 0.41858285665512085
+      }
+    ]
+  }
+}

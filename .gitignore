@@ -53,10 +53,14 @@ id_ed25519*
 /vendor/thesis/
 /docs/*
 !/docs/preview.png
+!/docs/kinchord-smooth91.png
 !/docs/architecture.md
 !/docs/design.md
 !/docs/fairness-audit.md
 !/docs/progress.md
+!/docs/results/
+/docs/results/*
+!/docs/results/joint98-100.json
 !/docs/experiments.md
 /replay_metrics.json
 /tests/fixture_stats.json

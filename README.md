@@ -12,6 +12,12 @@ KinChord-VLA 在 [OpenPI π0.5](vendor/openpi/README.md) 上研究关节协同�
 
 [设计与验证](docs/design.md) · [实验进度](docs/progress.md) · [真机采数交接](REAL_CAPTURE_HANDOFF.md) · [快速开始](#快速开始) · [早期架构](docs/architecture.md) · [数据与实验](docs/experiments.md) · [上游代码与许可](vendor/openpi/README.md)
 
+## 当前进展 · 2026-12-26
+
+在单张 RTX 5090 上，F 组正比较两套物理编码器与响应解码器初值。两组使用相同的 π0.5 主干、平滑示教与恢复窗口，每组计划进行 34,560 步全参数更新。第 100 步在相同的 240 个验证窗口上，新组的力矩 MAE 从旧组的 0.586 降到 0.419 N·m，低 28.6%。归一化关节误差和速度误差分别低 3.2% 和 1.8%。训练前两组已有差异，闭环成功率要等最终模型评测。
+
+[查看对照表与实验进度](docs/progress.md) · [增强数据与物理预训练](scripts/response97/README.md) · [单卡训练及复算命令](scripts/joint98/README.md)
+
 ## 快速开始
 
 以下命令使用 Windows PowerShell、Python 3.12 和 uv。CPU 自检使用缩小版随机初始化模型，可从空目录开始。首次运行需要联网获取原厂机械臂资产和 PaliGemma 分词器，程序会核对 SHA-256。
@@ -40,6 +46,10 @@ $env:JAX_PLATFORMS = "cpu"
 
 ## 实验设计
 
+当前的 [tune94 实验配置](route_a/queue94.py) 使用六个全参数训练组，依次比较原版 π0.5、关节历史、轨迹损失、动力学监督、平滑示教和恢复窗口。单卡实验 joint98 固定最后一组 F 的训练设置，只改变物理分支初值。各组的训练预算和闭环判据见[设计文档第 6 节](docs/design.md)。
+
+### 早期 LoRA 实验
+
 | 对照组 | 关节历史输入 | 速度监督 | 研究问题 |
 | --- | --- | --- | --- |
 | A | 关闭 | 关闭 | 动作专家 LoRA 基线表现如何？ |
@@ -59,6 +69,9 @@ $env:JAX_PLATFORMS = "cpu"
 | [pilot.py](route_a/pilot.py) · [train_prefix.py](route_a/train_prefix.py) | 动作专家微调、前缀对齐和跨本体迁移 |
 | [closed_loop.py](route_a/closed_loop.py) · [eval_prefix.py](route_a/eval_prefix.py) | 闭环评估与历史替换实验 |
 | [alicia_d.py](route_a/alicia_d.py) · [audit_alicia_d.py](route_a/audit_alicia_d.py) | 公开 Alicia-D 示教的转换和逐窗检查 |
+| [teach93.py](route_a/teach93.py) · [recovery93.py](route_a/recovery93.py) · [dataset93.py](route_a/dataset93.py) | 生成平滑示教与偏差恢复样本，按相邻窗口配对 |
+| [learn93.py](route_a/learn93.py) · [physics93.py](route_a/physics93.py) | 轨迹约束、运动响应和接触监督 |
+| [queue94.py](route_a/queue94.py) · [report94.py](route_a/report94.py) | 六组固定预算配置和配对闭环评测 |
 | [tests](tests) · [scripts](scripts) | 回归测试和 Linux 实验入口 |
 
 ## 数据、权重与来源
