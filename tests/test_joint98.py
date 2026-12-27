@@ -9,17 +9,26 @@ from scripts.joint98 import early98
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def snapshot():
-    return json.loads((ROOT / "docs/results/joint98-100.json").read_bytes())
+def snapshot(step=100):
+    return json.loads((ROOT / f"docs/results/joint98-{step}.json").read_bytes())
 
 
 class TestJoint98(unittest.TestCase):
     def test_published_metrics(self):
-        data = snapshot()
-        results = early98.rows(data, 100)
-        self.assertEqual([round(r["difference_pct"], 2) for r in results], [-3.24, -1.84, -28.61])
-        table = early98.table(results, 100)
-        self.assertIn(table, (ROOT / "docs/progress.md").read_text(encoding="utf-8"))
+        progress = (ROOT / "docs/progress.md").read_text(encoding="utf-8")
+        for step, expected in [(100, [-3.24, -1.84, -28.61]), (5760, [-0.69, -30.14, -42.48])]:
+            with self.subTest(step=step):
+                results = early98.rows(snapshot(step), step)
+                self.assertEqual([round(r["difference_pct"], 2) for r in results], expected)
+                self.assertIn(early98.table(results, step), progress)
+
+    def test_first_epoch_continues_published_runs(self):
+        start, epoch = snapshot(), snapshot(5760)
+        for side in ("old", "new"):
+            self.assertEqual(epoch[side]["init"], start[side]["init"])
+            self.assertEqual(epoch[side]["validation"][:-1], start[side]["validation"])
+            self.assertEqual(epoch[side]["validation"][-1]["step"], 5760)
+            self.assertGreaterEqual(epoch[side]["step"], epoch[side]["checkpoint"])
 
     def test_same_profile_as_four_gpu_reference(self):
         from route_a.queue94 import profile

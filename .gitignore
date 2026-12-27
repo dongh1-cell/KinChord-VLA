@@ -61,6 +61,7 @@ id_ed25519*
 !/docs/results/
 /docs/results/*
 !/docs/results/joint98-100.json
+!/docs/results/joint98-5760.json
 !/docs/experiments.md
 /replay_metrics.json
 /tests/fixture_stats.json
