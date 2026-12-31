@@ -1,0 +1,54 @@
+{
+  "backend": "cpu",
+  "training": false,
+  "train_scales": [
+    [
+      0.02022380568087101,
+      0.22608424723148346
+    ],
+    [
+      0.02224194072186947,
+      0.2585473656654358
+    ]
+  ],
+  "gradients": {
+    "old": {
+      "decoder": 1.8474650382995605,
+      "encoder": 1.3973362445831299,
+      "loss": 0.43065717816352844,
+      "mask_head": 0.0
+    },
+    "new": {
+      "decoder": 1.5702513456344604,
+      "encoder": 0.8007148504257202,
+      "loss": 0.43293336033821106,
+      "mask_head": 0.0
+    }
+  },
+  "validation_loss": {
+    "zero": 0.6286689639091492,
+    "old": 0.5491106510162354,
+    "new": 0.5438588857650757
+  },
+  "weights": {
+    "old": [
+      "pretrained/physics01/best.msgpack",
+      "a9e4f13d3d1ee7b4be8089254d55c4085829a90d45abc290aa7e11e234683883"
+    ],
+    "new": [
+      "checkpoints/retain97/best.msgpack",
+      "08fc03e08132e9a9ffacc37d9003d45425dabec8c1f3cab89a1bd07687477f1b"
+    ]
+  },
+  "group_overlap": 0,
+  "history_overlap": 0,
+  "script_hashes": {
+    "differential.py": "efa810338edb0538c1d6025571f29091ed147f31b03768275c404297dd865344",
+    "evaluate.py": "a024248fb5a1b52d5b919f84b42a4f15d4df5750da286036155fcbfdf8513d93",
+    "generate.py": "5cfc844fed875997e9c1fefb89e6fbfbb6b06d8bf41a9960127cda005c252faf",
+    "reference.py": "d22aa8399399e31b76ed108214d3f578b2fe51bf6bb8874d3ce92d4fb9cb803f",
+    "test_differential.py": "6a289760ec4eddb42136a020f98313a9198dca3ef04912c0e6dd09d22d5c5352"
+  },
+  "scores_sha256": "3a43a13bcdf1d02b27c80b4dfd873fad8d1a97e45c076ca8d6d32e954ac0f9fc",
+  "manifest_sha256": "ebd91c76d052edc2803ea255a37116ae2d4ecdb038e8167741c58f4bbc955ace"
+}

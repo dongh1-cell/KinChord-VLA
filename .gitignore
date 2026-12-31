@@ -138,4 +138,8 @@ params/
 !/docs/results/encoder_eval/*.json
 !/docs/results/encoder_eval/*.png
 !/docs/results/encoder_eval/README.md
+!/docs/results/coupling_eval/
+!/docs/results/coupling_eval/*.json
+!/docs/results/coupling_eval/scores.csv
+!/docs/results/coupling_eval/README.md
 *.orbax

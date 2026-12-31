@@ -18,6 +18,8 @@ KinChord-VLA 在 [OpenPI π0.5](vendor/openpi/README.md) 上研究关节协同�
 
 本次冻结的是独立物理预训练权重。此前 F 组联合训练第 5,760 步的动作 MAE 只下降了 0.69%。两项实验都未证明闭环成功率提升。F 组按第三轮后暂停的安排收尾。原版 π0.5 与完整 KinChord-VLA 的同数据、同预算闭环主对照待四卡环境可用后开展。
 
+在新增的 [J2 与 J3 双向干预实验](docs/results/coupling_eval/README.md)中，自动生成了 960 对训练样本和 120 对开发验证样本。两个方向的跨轴速度差分预测均落后于训练集平均曲线，力矩差分预测则更准。差分损失已通过梯度检查，未用它训练模型。
+
 [完整结果与四张图](docs/results/encoder_eval/README.md) · [复算脚本](scripts/encoder_eval/README.md) · [实验进度](docs/progress.md) · [增强与物理预训练](scripts/response97/README.md) · [F 组单卡训练](scripts/joint98/README.md)
 
 ## 快速开始

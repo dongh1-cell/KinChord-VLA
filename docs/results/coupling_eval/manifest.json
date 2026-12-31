@@ -1,0 +1,105 @@
+{
+  "parent": "d17c27fbbee078e58b9ccff16e3dd822e1c0b57443ab702a26166ba5b83ccef7",
+  "generator": "5cfc844fed875997e9c1fefb89e6fbfbb6b06d8bf41a9960127cda005c252faf",
+  "profile": [
+    0.25,
+    0.625,
+    1.0,
+    0.625,
+    0.25
+  ],
+  "amplitudes": [
+    0.004,
+    0.008
+  ],
+  "axes": [
+    2,
+    3
+  ],
+  "signs": [
+    -1,
+    1
+  ],
+  "tasks": [
+    "eight",
+    "brake",
+    "push",
+    "drawer",
+    "wipe",
+    "insert"
+  ],
+  "parts": {
+    "train": {
+      "histories": 480,
+      "pairs": 960,
+      "rollouts": 1920,
+      "sha256": "3cb81e8a5e89eea613a26d5dad1ff830393eb739630d110bf5f062b2573b481a",
+      "replay_drift_rad": {
+        "eight": {
+          "max": 1.7763568394002505e-15,
+          "above_1e_minus_6": 0
+        },
+        "brake": {
+          "max": 2.4424906541753444e-15,
+          "above_1e_minus_6": 0
+        },
+        "push": {
+          "max": 6.838946036750678e-08,
+          "above_1e_minus_6": 0
+        },
+        "drawer": {
+          "max": 4.04121180963557e-14,
+          "above_1e_minus_6": 0
+        },
+        "wipe": {
+          "max": 3.9968028886505635e-15,
+          "above_1e_minus_6": 0
+        },
+        "insert": {
+          "max": 1.7763568394002505e-15,
+          "above_1e_minus_6": 0
+        }
+      },
+      "histories_per_amp": {
+        "0.004": 240,
+        "0.008": 240
+      }
+    },
+    "val": {
+      "histories": 60,
+      "pairs": 120,
+      "rollouts": 240,
+      "sha256": "75edd0dff04f99f5c2cf090847deb359551620b79be5277bb837f60926780028",
+      "replay_drift_rad": {
+        "eight": {
+          "max": 1.1102230246251565e-15,
+          "above_1e_minus_6": 0
+        },
+        "brake": {
+          "max": 1.3322676295501878e-15,
+          "above_1e_minus_6": 0
+        },
+        "push": {
+          "max": 2.2115088621488255e-08,
+          "above_1e_minus_6": 0
+        },
+        "drawer": {
+          "max": 8.881784197001252e-16,
+          "above_1e_minus_6": 0
+        },
+        "wipe": {
+          "max": 1.1102230246251565e-15,
+          "above_1e_minus_6": 0
+        },
+        "insert": {
+          "max": 1.7763568394002505e-15,
+          "above_1e_minus_6": 0
+        }
+      },
+      "histories_per_amp": {
+        "0.004": 30,
+        "0.008": 30
+      }
+    }
+  }
+}
