@@ -1,0 +1,10 @@
+{
+  "old": [
+    "pretrained/physics01/best.msgpack",
+    "a9e4f13d3d1ee7b4be8089254d55c4085829a90d45abc290aa7e11e234683883"
+  ],
+  "new": [
+    "checkpoints/retain97/best.msgpack",
+    "08fc03e08132e9a9ffacc37d9003d45425dabec8c1f3cab89a1bd07687477f1b"
+  ]
+}

@@ -4,3 +4,4 @@
 *.sh text eol=lf
 *.json text eol=lf
 *.png binary
+docs/results/encoder_eval/*.csv -text whitespace=cr-at-eol

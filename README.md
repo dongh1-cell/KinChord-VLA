@@ -12,13 +12,13 @@ KinChord-VLA 在 [OpenPI π0.5](vendor/openpi/README.md) 上研究关节协同�
 
 [设计与验证](docs/design.md) · [实验进度](docs/progress.md) · [真机采数交接](REAL_CAPTURE_HANDOFF.md) · [快速开始](#快速开始) · [早期架构](docs/architecture.md) · [数据与实验](docs/experiments.md) · [上游代码与许可](vendor/openpi/README.md)
 
-## 当前进展 · 2026-12-27
+## 当前进展 · 2026-12-31
 
-**F 组完成第一轮对照，第二轮正在单张 RTX 5090 上训练。** 两组使用相同的 π0.5 主干、平滑示教与恢复窗口，只更换物理编码器和响应解码器的初始权重。第 5,760 步，在相同的 240 个验证窗口上，新组（retain97）的速度和力矩 MAE 比旧组（physics01）分别低 **30.14%** 和 **42.48%**。两组的归一化关节动作 MAE 接近，新组低 0.69%。
+**已知未来指令时，新物理模型更能预测常规响应。改变一根关节的指令后，其他关节如何响应仍是难点。** 在 320 个配对验证窗口上，retain97 相对 physics01 的速度与力矩 MAE 分别下降约 40% 和 81%。在 240 对反事实回放中，受扰轴速度差分误差下降 9.3%，其余五轴却上升 2.85%，五个验证布局方向一致。
 
-以上是单个种子的离线结果。闭环任务成功率将在两组各完成 6 轮、34,560 步全参数更新后，用固定的最终模型配对评测。
+本次冻结的是独立物理预训练权重。此前 F 组联合训练第 5,760 步的动作 MAE 只下降了 0.69%。两项实验都未证明闭环成功率提升。F 组按第三轮后暂停的安排收尾。原版 π0.5 与完整 KinChord-VLA 的同数据、同预算闭环主对照待四卡环境可用后开展。
 
-[查看对照表与实验进度](docs/progress.md) · [增强数据与物理预训练](scripts/response97/README.md) · [单卡训练及复算命令](scripts/joint98/README.md)
+[完整结果与四张图](docs/results/encoder_eval/README.md) · [复算脚本](scripts/encoder_eval/README.md) · [实验进度](docs/progress.md) · [增强与物理预训练](scripts/response97/README.md) · [F 组单卡训练](scripts/joint98/README.md)
 
 ## 快速开始
 

@@ -1,0 +1,11 @@
+task,feature,train,val,acc,macro_f1,auc,f1
+insert66,task_time,320,40,0.5,0.3333333333333333,0.5,0.0
+insert66,inputs,320,40,1.0,1.0,1.0,1.0
+insert66,current,320,40,1.0,1.0,1.0,1.0
+insert66,command,320,40,1.0,1.0,1.0,1.0
+insert66,feedback,320,40,1.0,1.0,1.0,1.0
+insert66,raw,320,40,1.0,1.0,1.0,1.0
+insert66,old_global,320,40,1.0,1.0,1.0,1.0
+insert66,new_global,320,40,1.0,1.0,1.0,1.0
+insert66,old,320,40,1.0,1.0,1.0,1.0
+insert66,new,320,40,1.0,1.0,1.0,1.0
